@@ -1,53 +1,30 @@
 package frilldora
 
-type (
-	EncryptFunc    func(plaintext, pass []byte) ([]byte, error)
-	DecryptFunc    func(ciphertext, pass []byte) ([]byte, error)
-	CompressFunc   func(src []byte) ([]byte, error)
-	DecompressFunc func(src []byte) ([]byte, error)
-)
+// Option transforms the hidden bytes. Hide and Reveal call options in the supplied order.
 type Option func(in []byte) ([]byte, error)
 
-func WithEncrypt(pass []byte, enc EncryptFunc) Option {
-	return func(in []byte) ([]byte, error) {
-		var err error
-		in, err = enc(in, pass)
-		if err != nil {
-			return nil, err
-		}
-		return in, nil
-	}
+// CipherFunc encrypts or decrypts data with a password, such as chacha20.Encrypt.
+type CipherFunc func(data, pass []byte) ([]byte, error)
+
+// CompressFunc compresses or decompresses data, such as lzw.Compress.
+type CompressFunc func(data []byte) ([]byte, error)
+
+// WithEncrypt encrypts the hidden bytes with pass.
+func WithEncrypt(pass []byte, enc CipherFunc) Option {
+	return func(in []byte) ([]byte, error) { return enc(in, pass) }
 }
 
-func WithDecrypt(pass []byte, dec DecryptFunc) Option {
-	return func(in []byte) ([]byte, error) {
-		var err error
-		in, err = dec(in, pass)
-		if err != nil {
-			return nil, err
-		}
-		return in, nil
-	}
+// WithDecrypt decrypts the hidden bytes with pass.
+func WithDecrypt(pass []byte, dec CipherFunc) Option {
+	return func(in []byte) ([]byte, error) { return dec(in, pass) }
 }
 
+// WithCompress compresses the hidden bytes.
 func WithCompress(comp CompressFunc) Option {
-	return func(in []byte) ([]byte, error) {
-		var err error
-		in, err = comp(in)
-		if err != nil {
-			return nil, err
-		}
-		return in, nil
-	}
+	return Option(comp)
 }
 
-func WithDecompress(dec DecompressFunc) Option {
-	return func(in []byte) ([]byte, error) {
-		var err error
-		in, err = dec(in)
-		if err != nil {
-			return nil, err
-		}
-		return in, nil
-	}
+// WithDecompress decompresses the hidden bytes.
+func WithDecompress(dec CompressFunc) Option {
+	return Option(dec)
 }

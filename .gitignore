@@ -30,3 +30,10 @@ go.work.sum
 
 # Other
 tmp
+
+# CLI binary built by `go build` inside cmd/frilldora
+/cmd/frilldora/frilldora
+
+# WebAssembly build output (make wasm)
+/web/frilldora.wasm
+/web/wasm_exec.js
