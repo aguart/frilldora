@@ -1,36 +1,41 @@
 package main
 
 import (
+	"fmt"
 	"os"
 
 	"github.com/aguart/frilldora"
 	"github.com/aguart/frilldora/compress/lzw"
 	"github.com/aguart/frilldora/crypto/chacha20"
-	"github.com/pkg/errors"
 )
 
 func cliHide(opts *cliOptions) error {
 	visible, err := os.ReadFile(opts.pathToVisible)
 	if err != nil {
-		return errors.Wrapf(err, "failed to read file:%s", opts.pathToVisible)
+		return fmt.Errorf("failed to read visible text: %w", err)
 	}
-	secret, err := os.ReadFile(opts.pathToSecret)
+	invisible, err := os.ReadFile(opts.pathToInvisible)
 	if err != nil {
-		return errors.Wrapf(err, "failed to read file:%s", opts.pathToVisible)
+		return fmt.Errorf("failed to read invisible text: %w", err)
 	}
 	var frillOpts []frilldora.Option
 	if opts.useCompress {
 		frillOpts = append(frillOpts, frilldora.WithCompress(lzw.Compress))
 	}
-	if len(opts.cryptoPass) > 0 {
-		frillOpts = append(frillOpts, frilldora.WithEncrypt([]byte(opts.cryptoPass), chacha20.Encrypt))
+	if opts.useCrypto {
+		pass, err := readPassword(true)
+		if err != nil {
+			return fmt.Errorf("failed to read password: %w", err)
+		}
+		defer clear(pass)
+		frillOpts = append(frillOpts, frilldora.WithEncrypt(pass, chacha20.Encrypt))
 	}
-	result, err := frilldora.Hide(visible, secret, frillOpts...)
+	result, err := frilldora.Hide(visible, invisible, frillOpts...)
 	if err != nil {
-		return errors.Wrap(err, "failed to hide")
+		return fmt.Errorf("failed to hide: %w", err)
 	}
-	if err = os.WriteFile(opts.outputPath, result, os.ModePerm); err != nil {
-		return errors.Wrapf(err, "failed to write file:%s", opts.outputPath)
+	if err = writePrivateFile(opts.outputPath, result); err != nil {
+		return fmt.Errorf("failed to write output: %w", err)
 	}
 	return nil
 }

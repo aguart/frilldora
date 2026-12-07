@@ -9,12 +9,12 @@ import (
 )
 
 type cliOptions struct {
-	pathToVisible string
-	pathToSecret  string
-	outputPath    string
-	inputPath     string
-	useCompress   bool
-	cryptoPass    string
+	pathToVisible   string
+	pathToInvisible string
+	outputPath      string
+	inputPath       string
+	useCompress     bool
+	useCrypto       bool
 }
 
 func main() {
@@ -26,7 +26,7 @@ func main() {
 		Commands: []*cli.Command{
 			{
 				Name:  "hide",
-				Usage: "hide secret text",
+				Usage: "hide invisible text",
 				Flags: []cli.Flag{
 					&cli.StringFlag{
 						Required:    true,
@@ -37,10 +37,10 @@ func main() {
 					},
 					&cli.StringFlag{
 						Required:    true,
-						Name:        "secret",
-						Aliases:     []string{"s"},
-						Usage:       "path to file with secret text",
-						Destination: &opts.pathToSecret,
+						Name:        "invisible",
+						Aliases:     []string{"i"},
+						Usage:       "path to file with invisible text",
+						Destination: &opts.pathToInvisible,
 					},
 					&cli.StringFlag{
 						Required:    true,
@@ -52,23 +52,23 @@ func main() {
 					&cli.BoolFlag{
 						Name:        "compress",
 						Aliases:     []string{"c"},
-						Usage:       "is compress secret text",
+						Usage:       "compress invisible text",
 						Destination: &opts.useCompress,
 					},
-					&cli.StringFlag{
-						Name:        "crypto-key",
-						Aliases:     []string{"ck"},
-						Usage:       "key used to encrypt secret text",
-						Destination: &opts.cryptoPass,
+					&cli.BoolFlag{
+						Name:        "encrypt",
+						Aliases:     []string{"e"},
+						Usage:       "encrypt invisible text; the password comes from " + passwordEnv + " or a terminal prompt",
+						Destination: &opts.useCrypto,
 					},
 				},
-				Action: func(ctx context.Context, _ *cli.Command) error {
+				Action: func(_ context.Context, _ *cli.Command) error {
 					return cliHide(&opts)
 				},
 			},
 			{
 				Name:  "reveal",
-				Usage: "reveal secret text",
+				Usage: "reveal invisible text",
 				Flags: []cli.Flag{
 					&cli.StringFlag{
 						Required:    true,
@@ -87,17 +87,17 @@ func main() {
 					&cli.BoolFlag{
 						Name:        "decompress",
 						Aliases:     []string{"dc"},
-						Usage:       "is decompress secret text",
+						Usage:       "decompress invisible text",
 						Destination: &opts.useCompress,
 					},
-					&cli.StringFlag{
-						Name:        "crypto-key",
-						Aliases:     []string{"ck"},
-						Usage:       "key used to decrypt secret text",
-						Destination: &opts.cryptoPass,
+					&cli.BoolFlag{
+						Name:        "decrypt",
+						Aliases:     []string{"d"},
+						Usage:       "decrypt invisible text; the password comes from " + passwordEnv + " or a terminal prompt",
+						Destination: &opts.useCrypto,
 					},
 				},
-				Action: func(ctx context.Context, _ *cli.Command) error {
+				Action: func(_ context.Context, _ *cli.Command) error {
 					return cliReveal(&opts)
 				},
 			},
